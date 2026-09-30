@@ -3,7 +3,6 @@ import { parseDate } from '../utils/date.js'
 const STORAGE_ITEMS_KEY = 'shelflife_items'
 const STORAGE_CATEGORIES_KEY = 'shelflife_categories'
 const STORAGE_SEQ_KEY = 'shelflife_seq'
-const STORAGE_SETTINGS_KEY = 'shelflife_settings'
 
 function read(key, fallback) {
   const raw = uni.getStorageSync(key)
@@ -27,18 +26,6 @@ function nextId(key) {
   return id
 }
 
-// 默认设置
-function defaultSettings() {
-  return {
-    version: 'local', // 'local' | 'cloud'
-    host: '',
-    port: '',
-    username: '',
-    password: '',
-    team: ''
-  }
-}
-
 // 默认排序：按过期日期从近到远（最快过期的排前面），无过期日期的排在最后
 function sortItems(list) {
   return list.slice().sort((a, b) => {
@@ -47,6 +34,19 @@ function sortItems(list) {
     if (da !== db) return da - db
     return String(a.name || '').localeCompare(String(b.name || ''))
   })
+}
+
+// 规范化物品字段（不含 id）
+function normalizeItem(item) {
+  return {
+    name: String(item.name || '').trim(),
+    category: item.category || '',
+    productionDate: item.productionDate || '',
+    shelfLifeValue: item.shelfLifeValue || '',
+    shelfLifeUnit: item.shelfLifeUnit || '',
+    expiryDate: item.expiryDate || '',
+    note: String(item.note || '').trim()
+  }
 }
 
 const service = {
@@ -68,7 +68,6 @@ const service = {
       const idx = list.findIndex((c) => c.id === category.id)
       if (idx < 0) throw new Error('分类不存在')
       const oldName = list[idx].name
-      // 重名检查（排除自身）
       if (list.some((c) => c.id !== category.id && c.name === name)) {
         throw new Error('分类名称已存在')
       }
@@ -112,16 +111,7 @@ const service = {
 
   async saveItem(item, isEdit) {
     const list = read(STORAGE_ITEMS_KEY, [])
-    const normalized = {
-      ...item,
-      name: String(item.name || '').trim(),
-      category: item.category || '',
-      productionDate: item.productionDate || '',
-      shelfLifeValue: item.shelfLifeValue || '',
-      shelfLifeUnit: item.shelfLifeUnit || '',
-      expiryDate: item.expiryDate || '',
-      note: String(item.note || '').trim()
-    }
+    const normalized = normalizeItem(item)
     if (isEdit) {
       const idx = list.findIndex((i) => i.id === item.id)
       if (idx >= 0) list[idx] = { ...list[idx], ...normalized }
@@ -143,16 +133,6 @@ const service = {
     write(STORAGE_ITEMS_KEY, [])
     write(STORAGE_CATEGORIES_KEY, [])
     write(STORAGE_SEQ_KEY, {})
-  },
-
-  // ---------- 设置 ----------
-  async getSettings() {
-    return { ...defaultSettings(), ...read(STORAGE_SETTINGS_KEY, {}) }
-  },
-
-  async saveSettings(settings) {
-    write(STORAGE_SETTINGS_KEY, settings)
-    return settings
   }
 }
 

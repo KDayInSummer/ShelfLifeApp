@@ -1,20 +1,23 @@
 <template>
   <view class="container">
+    <!-- 分类搜索 -->
+    <view class="search-card">
+      <input
+        class="search-input"
+        type="text"
+        v-model="searchKey"
+        placeholder="分类搜索"
+        placeholder-class="placeholder"
+      />
+    </view>
+
     <!-- 新建分类 -->
     <view class="add-card">
-      <input
-        class="add-input"
-        type="text"
-        v-model="newName"
-        placeholder="输入分类名称"
-        placeholder-class="placeholder"
-        @confirm="addCategory"
-      />
-      <button class="btn-add" @click="addCategory">新建</button>
+      <button class="btn-add" @click="openCreate">新建</button>
     </view>
 
     <!-- 分类列表 -->
-    <view v-if="categories.length" class="category-list">
+    <view v-if="filteredCategories.length" class="category-list">
       <view class="category-card" v-for="cat in paginatedCategories" :key="cat.id">
         <view class="category-main">
           <view class="category-dot"></view>
@@ -41,8 +44,26 @@
 
     <!-- 空状态 -->
     <view v-else class="empty">
-      <text class="empty-text">还没有分类</text>
-      <text class="empty-sub">新建分类后，可在添加物品时选择</text>
+      <text class="empty-text">{{ categories.length ? '未找到匹配的分类' : '还没有分类' }}</text>
+      <text class="empty-sub">{{ categories.length ? '换个关键词试试' : '新建分类后，可在添加物品时选择' }}</text>
+    </view>
+
+    <!-- 新建分类弹窗 -->
+    <view class="modal" v-if="createVisible" @click="createVisible = false">
+      <view class="modal-content" @click.stop>
+        <text class="modal-title">新建分类</text>
+        <input
+          class="modal-input"
+          type="text"
+          v-model="createName"
+          placeholder="请输入分类名称"
+          @confirm="saveCreate"
+        />
+        <view class="modal-buttons">
+          <button class="btn-cancel" @click="createVisible = false">取消</button>
+          <button class="btn-confirm" @click="saveCreate">确定</button>
+        </view>
+      </view>
     </view>
 
     <!-- 编辑弹窗 -->
@@ -79,7 +100,9 @@ export default {
       currentPage: 1,
       pageSize: 10,
       jumpPage: '',
-      newName: '',
+      searchKey: '',
+      createVisible: false,
+      createName: '',
       editVisible: false,
       editingId: null,
       editName: '',
@@ -87,12 +110,22 @@ export default {
     }
   },
   computed: {
+    filteredCategories() {
+      const key = this.searchKey.trim()
+      if (!key) return this.categories
+      return this.categories.filter((cat) => cat.name.indexOf(key) !== -1)
+    },
     totalPages() {
-      return Math.ceil(this.categories.length / this.pageSize) || 1
+      return Math.ceil(this.filteredCategories.length / this.pageSize) || 1
     },
     paginatedCategories() {
       const start = (this.currentPage - 1) * this.pageSize
-      return this.categories.slice(start, start + this.pageSize)
+      return this.filteredCategories.slice(start, start + this.pageSize)
+    }
+  },
+  watch: {
+    searchKey() {
+      this.currentPage = 1
     }
   },
   onLoad() {
@@ -139,15 +172,20 @@ export default {
       this.goPage(page)
       this.jumpPage = ''
     },
-    async addCategory() {
-      const name = this.newName.trim()
+    openCreate() {
+      this.createName = ''
+      this.createVisible = true
+    },
+    async saveCreate() {
+      const name = this.createName.trim()
       if (!name) {
         this.showToast('请输入分类名称')
         return
       }
       try {
         await localDataService.saveCategory({ name }, false)
-        this.newName = ''
+        this.createVisible = false
+        this.createName = ''
         this.showToast('分类已创建')
         await this.loadData()
       } catch (e) {
@@ -198,9 +236,7 @@ export default {
   padding: 20rpx;
 }
 
-.add-card {
-  display: flex;
-  gap: 16rpx;
+.search-card {
   background: #fff;
   border-radius: 20rpx;
   padding: 24rpx;
@@ -208,22 +244,31 @@ export default {
   box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
 }
 
-.add-input {
-  flex: 1;
+.search-input {
+  width: 100%;
   height: 80rpx;
   padding: 0 24rpx;
   background: #f2f3f5;
   border-radius: 40rpx;
   font-size: 28rpx;
   color: #333;
+  box-sizing: border-box;
 }
 
 .placeholder {
   color: #b0b3b8;
 }
 
+.add-card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+}
+
 .btn-add {
-  width: 140rpx;
+  width: 100%;
   height: 80rpx;
   line-height: 80rpx;
   background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);

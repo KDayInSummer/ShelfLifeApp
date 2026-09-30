@@ -91,6 +91,11 @@
           <text v-else class="meta-empty">暂无日期信息</text>
         </view>
 
+        <view class="item-note" v-if="item.note">
+          <text class="note-label">备注</text>
+          <text class="note-value">{{ item.note }}</text>
+        </view>
+
         <view class="item-actions">
           <text class="action-btn" @click.stop="openEditDialog(item)">编辑</text>
           <text class="action-btn delete" @click.stop="deleteItem(item.id)">删除</text>
@@ -182,6 +187,17 @@
           </text>
         </view>
 
+        <view class="form-item">
+          <text class="form-label">备注</text>
+          <textarea
+            class="form-textarea"
+            v-model="formData.note"
+            placeholder="请输入备注（选填）"
+            placeholder-class="search-placeholder"
+            :maxlength="200"
+          />
+        </view>
+
         <view class="modal-buttons">
           <button class="btn-cancel" @click="dialogVisible = false">取消</button>
           <button class="btn-confirm" @click="saveItem">保存</button>
@@ -208,7 +224,8 @@ function emptyForm() {
     productionDate: '',
     shelfLifeValue: '',
     shelfLifeUnit: '',
-    expiryDate: ''
+    expiryDate: '',
+    note: ''
   }
 }
 
@@ -468,7 +485,8 @@ export default {
         productionDate: item.productionDate || '',
         shelfLifeValue: item.shelfLifeValue || '',
         shelfLifeUnit: item.shelfLifeUnit || '',
-        expiryDate: item.expiryDate || ''
+        expiryDate: item.expiryDate || '',
+        note: item.note || ''
       }
       this.dialogVisible = true
     },
@@ -783,6 +801,28 @@ export default {
   color: #1e88e5;
 }
 
+.item-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.note-label {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: #b0b3b8;
+  line-height: 1.5;
+}
+
+.note-value {
+  flex: 1;
+  font-size: 26rpx;
+  color: #555;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
 .item-actions {
   display: flex;
   justify-content: flex-end;
@@ -953,6 +993,17 @@ export default {
   width: 100%;
   height: 80rpx;
   padding: 0 24rpx;
+  border: 2rpx solid #e5e6eb;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  box-sizing: border-box;
+  color: #333;
+}
+
+.form-textarea {
+  width: 100%;
+  height: 160rpx;
+  padding: 20rpx 24rpx;
   border: 2rpx solid #e5e6eb;
   border-radius: 12rpx;
   font-size: 28rpx;

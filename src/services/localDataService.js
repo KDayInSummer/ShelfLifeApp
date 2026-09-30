@@ -3,6 +3,7 @@ import { parseDate } from '../utils/date.js'
 const STORAGE_ITEMS_KEY = 'shelflife_items'
 const STORAGE_CATEGORIES_KEY = 'shelflife_categories'
 const STORAGE_SEQ_KEY = 'shelflife_seq'
+const STORAGE_SETTINGS_KEY = 'shelflife_settings'
 
 function read(key, fallback) {
   const raw = uni.getStorageSync(key)
@@ -24,6 +25,18 @@ function nextId(key) {
   seq[key] = id
   write(STORAGE_SEQ_KEY, seq)
   return id
+}
+
+// 默认设置
+function defaultSettings() {
+  return {
+    version: 'local', // 'local' | 'cloud'
+    host: '',
+    port: '',
+    username: '',
+    password: '',
+    team: ''
+  }
 }
 
 // 默认排序：按过期日期从近到远（最快过期的排前面），无过期日期的排在最后
@@ -106,7 +119,8 @@ const service = {
       productionDate: item.productionDate || '',
       shelfLifeValue: item.shelfLifeValue || '',
       shelfLifeUnit: item.shelfLifeUnit || '',
-      expiryDate: item.expiryDate || ''
+      expiryDate: item.expiryDate || '',
+      note: String(item.note || '').trim()
     }
     if (isEdit) {
       const idx = list.findIndex((i) => i.id === item.id)
@@ -123,6 +137,22 @@ const service = {
     list = list.filter((i) => i.id !== id)
     write(STORAGE_ITEMS_KEY, list)
     return list
+  },
+
+  async clearAll() {
+    write(STORAGE_ITEMS_KEY, [])
+    write(STORAGE_CATEGORIES_KEY, [])
+    write(STORAGE_SEQ_KEY, {})
+  },
+
+  // ---------- 设置 ----------
+  async getSettings() {
+    return { ...defaultSettings(), ...read(STORAGE_SETTINGS_KEY, {}) }
+  },
+
+  async saveSettings(settings) {
+    write(STORAGE_SETTINGS_KEY, settings)
+    return settings
   }
 }
 
